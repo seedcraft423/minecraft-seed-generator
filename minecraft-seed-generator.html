@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Генератор сидов Minecraft 1.21.11</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(160deg, #1a1f2e 0%, #0d1017 100%);
+    color: #e8e8e8;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .card {
+    background: #1e2433;
+    border: 2px solid #3a4459;
+    border-radius: 12px;
+    padding: 32px;
+    max-width: 560px;
+    width: 100%;
+    box-shadow: 0 10px 40px rgba(0,0,0,.5);
+  }
+  h1 {
+    font-size: 1.4em;
+    margin-bottom: 6px;
+    color: #7ec850;
+  }
+  .sub { color: #9aa5b5; font-size: .9em; margin-bottom: 24px; }
+  .seed-display {
+    background: #12161f;
+    border: 2px solid #3a4459;
+    border-radius: 8px;
+    padding: 18px;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 1.5em;
+    text-align: center;
+    word-break: break-all;
+    min-height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffd54a;
+    margin-bottom: 20px;
+    user-select: all;
+  }
+  .row { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  button {
+    flex: 1;
+    min-width: 140px;
+    padding: 13px 16px;
+    border: none;
+    border-radius: 8px;
+    font-size: 1em;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform .08s, filter .15s;
+  }
+  button:active { transform: scale(.97); }
+  .btn-main {
+    background: #4caf50;
+    color: #fff;
+    flex: 2;
+    font-size: 1.1em;
+  }
+  .btn-main:hover { filter: brightness(1.1); }
+  .btn-copy { background: #2f6db3; color: #fff; }
+  .btn-copy:hover { filter: brightness(1.15); }
+  .btn-copy.copied { background: #7ec850; }
+  .btn-check { background: #5a3fa0; color: #fff; }
+  .btn-check:hover { filter: brightness(1.15); }
+  .custom {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  input[type="text"] {
+    flex: 1;
+    background: #12161f;
+    border: 2px solid #3a4459;
+    border-radius: 8px;
+    padding: 12px;
+    color: #e8e8e8;
+    font-size: 1em;
+    outline: none;
+  }
+  input[type="text"]:focus { border-color: #7ec850; }
+  .btn-own { background: #444d61; color: #fff; flex: 0 0 auto; padding: 12px 18px; }
+  .note { font-size: .82em; color: #7d8798; line-height: 1.5; margin-top: 18px; }
+  .note a { color: #7ec850; }
+  .history { margin-top: 20px; }
+  .history h2 { font-size: .9em; color: #9aa5b5; margin-bottom: 8px; }
+  .history ul { list-style: none; }
+  .history li {
+    font-family: monospace;
+    padding: 6px 10px;
+    background: #12161f;
+    border-radius: 6px;
+    margin-bottom: 5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: .95em;
+  }
+  .history li button {
+    background: transparent;
+    color: #7d8798;
+    padding: 2px 8px;
+    font-size: .85em;
+    min-width: 0;
+    flex: 0 0 auto;
+  }
+  .history li button:hover { color: #fff; }
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #7ec850;
+    color: #10131a;
+    padding: 10px 22px;
+    border-radius: 8px;
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity .25s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>⛏ Генератор сидов Minecraft</h1>
+  <div class="sub">Версия 1.21.11 (Java Edition) · сиды подходят и для Bedrock, если это число</div>
+
+  <div class="seed-display" id="seedDisplay">— нажми «Сгенерировать» —</div>
+
+  <div class="row">
+    <button class="btn-main" id="genBtn">🎲 Сгенерировать сид</button>
+    <button class="btn-copy" id="copyBtn">Копировать</button>
+  </div>
+  <div class="row">
+    <button class="btn-check" id="checkBtn">🗺 Проверить на Chunkbase</button>
+  </div>
+
+  <div class="custom">
+    <input type="text" id="customInput" placeholder="Свой сид: число или слово (например, herobrine)">
+    <button class="btn-own" id="ownBtn">Использовать</button>
+  </div>
+
+  <div class="history" id="historyBlock" style="display:none">
+    <h2>Последние сиды этой сессии:</h2>
+    <ul id="historyList"></ul>
+  </div>
+
+  <div class="note">
+    Числа-сиды — случайное 64-битное значение, как их делает сама игра при создании мира.
+    Слово-сид игра превращает в число (но не для всех слов: если игра написала «нет», попробуй другое).
+    Кнопка «Chunkbase» откроет карту биомов и структур для выбранного сида — сайт сторонний, работает в браузере.
+  </div>
+</div>
+
+<div class="toast" id="toast">Скопировано!</div>
+
+<script>
+(function () {
+  var MIN = -9223372036854775808n, MAX = 9223372036854775807n;
+  var display = document.getElementById('seedDisplay');
+  var toast = document.getElementById('toast');
+  var historyList = document.getElementById('historyList');
+  var historyBlock = document.getElementById('historyBlock');
+  var history = [];
+  var current = null;
+
+  function randomBig() {
+    var s = '';
+    for (var i = 0; i < 19; i++) s += Math.floor(Math.random() * 10);
+    var v = BigInt(s);
+    if (Math.random() < 0.5) v = -v;
+    if (v < MIN) v = -v;
+    if (v > MAX) v = v % (MAX + 1n);
+    return v.toString();
+  }
+
+  function show(value) {
+    current = value;
+    display.textContent = value;
+    history.unshift(value);
+    if (history.length > 8) history.pop();
+    renderHistory();
+  }
+
+  function renderHistory() {
+    historyBlock.style.display = history.length ? '' : 'none';
+    historyList.innerHTML = '';
+    history.forEach(function (h, idx) {
+      var li = document.createElement('li');
+      var span = document.createElement('span');
+      span.textContent = h;
+      var btn = document.createElement('button');
+      btn.textContent = 'выбрать';
+      btn.onclick = function () { current = h; display.textContent = h; showToast('Выбран из истории'); };
+      li.appendChild(span);
+      li.appendChild(btn);
+      historyList.appendChild(li);
+    });
+  }
+
+  var toastTimer;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 1600);
+  }
+
+  document.getElementById('genBtn').onclick = function () {
+    show(randomBig());
+  };
+
+  document.getElementById('copyBtn').onclick = function () {
+    if (!current) return;
+    function done() {
+      var b = document.getElementById('copyBtn');
+      b.textContent = '✓ Готово';
+      b.classList.add('copied');
+      showToast('Скопировано!');
+      setTimeout(function () { b.textContent = 'Копировать'; b.classList.remove('copied'); }, 1400);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(current).then(done).catch(function () { fallback(); });
+    } else { fallback(); }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = current;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { showToast('Скопируй вручную'); }
+      document.body.removeChild(ta);
+    }
+  };
+
+  document.getElementById('checkBtn').onclick = function () {
+    if (!current) { showToast('Сначала сгенерируй сид'); return; }
+    window.open('https://www.chunkbase.com/apps/seed-map#' + encodeURIComponent(current), '_blank');
+  };
+
+  document.getElementById('ownBtn').onclick = function () {
+    var v = document.getElementById('customInput').value.trim();
+    if (!v) { showToast('Введи сид'); return; }
+    if (/^-?\d{1,19}$/.test(v)) {
+      var n = BigInt(v);
+      if (n < MIN || n > MAX) { showToast('Число вне диапазона сида'); return; }
+      show(n.toString());
+    } else if (/^[\x20-\x7Eа-яА-ЯёЁ]{1,40}$/.test(v)) {
+      show(v);
+    } else {
+      showToast('Слишком длинно или странные символы');
+    }
+  };
+})();
+</script>
+</body>
+</html>
